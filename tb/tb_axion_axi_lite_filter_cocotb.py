@@ -230,7 +230,7 @@ def reg_val(dut) -> int:
 
 @cocotb.test()
 async def test_reset_behavior(dut):
-    """FILT-001: After reset bvalid=0, rvalid=0; registers at reset values."""
+    """FILTER-001: After reset bvalid=0, rvalid=0; registers at reset values."""
     await setup(dut)
     await ClockCycles(dut.i_clk, 2)
 
@@ -240,36 +240,36 @@ async def test_reset_behavior(dut):
         f"version reset mismatch: 0x{reg_version(dut):08X}"
     assert reg_val(dut) == VAL_RESET, \
         f"val reset mismatch: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-001 – reset state correct")
+    dut._log.info("[PASS] reset state correct")
 
 
 @cocotb.test()
 async def test_inrange_write_okay(dut):
-    """FILT-002: Write to Tier-A address → OKAY; register updated."""
+    """FILTER-002: Write to Tier-A address → OKAY; register updated."""
     master = await setup(dut)
 
     bresp = await with_timeout(master.write(ADDR_VAL, 0x12345678), TIMEOUT_NS, "ns")
     assert bresp == AXI_RESP_OKAY, f"Expected OKAY, got {bresp}"
     assert reg_val(dut) == 0x12345678, \
         f"val not updated: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-002 – in-range write OKAY; register updated")
+    dut._log.info("[PASS] in-range write OKAY; register updated")
 
 
 @cocotb.test()
 async def test_inrange_read_okay(dut):
-    """FILT-003: Read from Tier-A address → OKAY + correct reset value."""
+    """FILTER-002: Read from Tier-A address → OKAY + correct reset value."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(master.read(ADDR_VERSION), TIMEOUT_NS, "ns")
     assert rresp  == AXI_RESP_OKAY, f"Expected OKAY, got {rresp}"
     assert rdata == VERSION_RESET, \
         f"version data wrong: 0x{rdata:08X} (expected 0x{VERSION_RESET:08X})"
-    dut._log.info("[PASS] FILT-003 – in-range read OKAY with correct data")
+    dut._log.info("[PASS] in-range read OKAY with correct data")
 
 
 @cocotb.test()
 async def test_outofrange_write_slverr(dut):
-    """FILT-004: Write to Tier-C address → SLVERR; register unchanged."""
+    """FILTER-003: Write to Tier-C address → SLVERR; register unchanged."""
     master = await setup(dut)
 
     bresp = await with_timeout(master.write(ADDR_BELOW, 0xDEAD1234), TIMEOUT_NS, "ns")
@@ -277,23 +277,23 @@ async def test_outofrange_write_slverr(dut):
     # Register must not be touched
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-004 – out-of-range write returns SLVERR; registers intact")
+    dut._log.info("[PASS] out-of-range write returns SLVERR; registers intact")
 
 
 @cocotb.test()
 async def test_outofrange_read_slverr(dut):
-    """FILT-005: Read from Tier-C address → SLVERR, rdata=0."""
+    """FILTER-003: Read from Tier-C address → SLVERR, rdata=0."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(master.read(ADDR_ABOVE), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_SLVERR, f"Expected SLVERR, got {rresp}"
     assert rdata == 0, f"rdata should be 0 for filter SLVERR, got 0x{rdata:08X}"
-    dut._log.info("[PASS] FILT-005 – out-of-range read SLVERR + rdata=0")
+    dut._log.info("[PASS] out-of-range read SLVERR + rdata=0")
 
 
 @cocotb.test()
 async def test_tierb_write_slverr_from_reg(dut):
-    """FILT-006: Write to Tier-B (in filter, invalid reg addr) → SLVERR from reg."""
+    """FILTER-005: Write to Tier-B (in filter, invalid reg addr) → SLVERR from reg."""
     master = await setup(dut)
 
     # 0x4008 is inside the filter window but not a valid register address
@@ -302,17 +302,17 @@ async def test_tierb_write_slverr_from_reg(dut):
     # Register values must not be corrupted
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-006 – Tier-B write passes filter, register returns SLVERR")
+    dut._log.info("[PASS] Tier-B write passes filter, register returns SLVERR")
 
 
 @cocotb.test()
 async def test_tierb_read_slverr_from_reg(dut):
-    """FILT-007: Read from Tier-B → SLVERR from register; rdata=0."""
+    """FILTER-005: Read from Tier-B → SLVERR from register; rdata=0."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(master.read(ADDR_TIER_B), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_SLVERR, f"Expected SLVERR from register, got {rresp}"
-    dut._log.info("[PASS] FILT-007 – Tier-B read passes filter, register returns SLVERR")
+    dut._log.info("[PASS] Tier-B read passes filter, register returns SLVERR")
 
 
 # ===========================================================================
@@ -321,28 +321,28 @@ async def test_tierb_read_slverr_from_reg(dut):
 
 @cocotb.test()
 async def test_boundary_begin_write(dut):
-    """FILT-008: Write to FILTER_BEGIN (0x4000) → OKAY (inclusive begin)."""
+    """FILTER-004: Write to FILTER_BEGIN (0x4000) → OKAY (inclusive begin)."""
     master = await setup(dut)
 
     bresp = await with_timeout(master.write(FILTER_BEGIN, 0x11111111), TIMEOUT_NS, "ns")
     assert bresp == AXI_RESP_OKAY, f"Begin boundary write: expected OKAY, got {bresp}"
     assert reg_version(dut) == 0x11111111
-    dut._log.info("[PASS] FILT-008 – begin boundary (0x4000) inclusive write OKAY")
+    dut._log.info("[PASS] begin boundary (0x4000) inclusive write OKAY")
 
 
 @cocotb.test()
 async def test_boundary_begin_read(dut):
-    """FILT-009: Read from FILTER_BEGIN → OKAY."""
+    """FILTER-004: Read from FILTER_BEGIN → OKAY."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(master.read(FILTER_BEGIN), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_OKAY, f"Begin boundary read: expected OKAY, got {rresp}"
-    dut._log.info("[PASS] FILT-009 – begin boundary (0x4000) inclusive read OKAY")
+    dut._log.info("[PASS] begin boundary (0x4000) inclusive read OKAY")
 
 
 @cocotb.test()
 async def test_boundary_end_write(dut):
-    """FILT-010: Write to FILTER_END (0x4FFF) → passes filter (Tier-B, reg SLVERR)."""
+    """FILTER-004: Write to FILTER_END (0x4FFF) → passes filter (Tier-B, reg SLVERR)."""
     master = await setup(dut)
 
     bresp = await with_timeout(master.write(FILTER_END, 0xBBBBBBBB), TIMEOUT_NS, "ns")
@@ -352,12 +352,12 @@ async def test_boundary_end_write(dut):
     # Registers unchanged
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-010 – end boundary (0x4FFF) passes filter, reg SLVERR")
+    dut._log.info("[PASS] end boundary (0x4FFF) passes filter, reg SLVERR")
 
 
 @cocotb.test()
 async def test_boundary_just_below_begin(dut):
-    """FILT-011: Write to FILTER_BEGIN-1 (0x3FFF) → filter SLVERR immediately."""
+    """FILTER-004: Write to FILTER_BEGIN-1 (0x3FFF) → filter SLVERR immediately."""
     master = await setup(dut)
 
     bresp = await with_timeout(
@@ -367,12 +367,12 @@ async def test_boundary_just_below_begin(dut):
         f"Just-below-begin: expected filter SLVERR, got {bresp}"
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-011 – just below begin (0x3FFF) → filter SLVERR")
+    dut._log.info("[PASS] just below begin (0x3FFF) → filter SLVERR")
 
 
 @cocotb.test()
 async def test_boundary_just_above_end(dut):
-    """FILT-012: Write to FILTER_END+1 (0x5000) → filter SLVERR immediately."""
+    """FILTER-004: Write to FILTER_END+1 (0x5000) → filter SLVERR immediately."""
     master = await setup(dut)
 
     bresp = await with_timeout(
@@ -382,17 +382,17 @@ async def test_boundary_just_above_end(dut):
         f"Just-above-end: expected filter SLVERR, got {bresp}"
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-012 – just above end (0x5000) → filter SLVERR")
+    dut._log.info("[PASS] just above end (0x5000) → filter SLVERR")
 
 
 @cocotb.test()
 async def test_boundary_zero_addr(dut):
-    """FILT-013: Read from address 0 → filter SLVERR."""
+    """FILTER-003: Read from address 0 → filter SLVERR."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(master.read(ADDR_ZERO), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_SLVERR, f"Addr 0: expected SLVERR, got {rresp}"
-    dut._log.info("[PASS] FILT-013 – address 0 → filter SLVERR")
+    dut._log.info("[PASS] address 0 → filter SLVERR")
 
 
 # ===========================================================================
@@ -401,7 +401,7 @@ async def test_boundary_zero_addr(dut):
 
 @cocotb.test()
 async def test_write_read_version(dut):
-    """FILT-014: Write then read version register; values must match."""
+    """FILTER-002: Write then read version register; values must match."""
     master = await setup(dut)
 
     WR_DATA = 0xDEAD1234
@@ -412,12 +412,12 @@ async def test_write_read_version(dut):
     assert rresp == AXI_RESP_OKAY
     assert rdata == WR_DATA, f"version readback 0x{rdata:08X} != 0x{WR_DATA:08X}"
     assert reg_version(dut) == WR_DATA
-    dut._log.info("[PASS] FILT-014 – version write-read roundtrip")
+    dut._log.info("[PASS] version write-read roundtrip")
 
 
 @cocotb.test()
 async def test_write_read_val(dut):
-    """FILT-015: Write then read val register."""
+    """FILTER-002: Write then read val register."""
     master = await setup(dut)
 
     WR_DATA = 0xCAFECAFE
@@ -427,12 +427,12 @@ async def test_write_read_val(dut):
     rdata, rresp = await with_timeout(master.read(ADDR_VAL), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_OKAY
     assert rdata == WR_DATA, f"val readback 0x{rdata:08X} != 0x{WR_DATA:08X}"
-    dut._log.info("[PASS] FILT-015 – val write-read roundtrip")
+    dut._log.info("[PASS] val write-read roundtrip")
 
 
 @cocotb.test()
 async def test_partial_write_strobe_byte0_byte2(dut):
-    """FILT-016: Write strb=0b0101 (bytes 0,2) → only those bytes updated."""
+    """FILTER-002: Write strb=0b0101 (bytes 0,2) → only those bytes updated."""
     master = await setup(dut)
 
     # Reset: val = 0xDEADBEEF
@@ -451,12 +451,12 @@ async def test_partial_write_strobe_byte0_byte2(dut):
     assert rresp == AXI_RESP_OKAY
     assert rdata == EXPECT, \
         f"Partial strobe: got 0x{rdata:08X}, expected 0x{EXPECT:08X}"
-    dut._log.info("[PASS] FILT-016 – partial write strobe byte0+byte2 correct")
+    dut._log.info("[PASS] partial write strobe byte0+byte2 correct")
 
 
 @cocotb.test()
 async def test_outofrange_does_not_corrupt_registers(dut):
-    """FILT-017: Multiple out-of-range writes must never alter register values."""
+    """FILTER-016: Multiple out-of-range writes must never alter register values."""
     master = await setup(dut)
 
     out_addrs = [ADDR_ZERO, ADDR_BELOW, ADDR_ABOVE, ADDR_HIGH, 0x0000BEEF]
@@ -471,12 +471,12 @@ async def test_outofrange_does_not_corrupt_registers(dut):
         f"version corrupted: 0x{reg_version(dut):08X}"
     assert reg_val(dut) == VAL_RESET, \
         f"val corrupted: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-017 – out-of-range writes never corrupt registers")
+    dut._log.info("[PASS] out-of-range writes never corrupt registers")
 
 
 @cocotb.test()
 async def test_separate_registers_independent(dut):
-    """FILT-018: Writing version must not affect val and vice versa."""
+    """FILTER-016: Writing version must not affect val and vice versa."""
     master = await setup(dut)
 
     await with_timeout(master.write(ADDR_VERSION, 0x11111111), TIMEOUT_NS, "ns")
@@ -485,7 +485,7 @@ async def test_separate_registers_independent(dut):
     await with_timeout(master.write(ADDR_VAL, 0x22222222), TIMEOUT_NS, "ns")
     assert reg_version(dut) == 0x11111111, "version changed after writing val"
 
-    dut._log.info("[PASS] FILT-018 – version and val registers are independent")
+    dut._log.info("[PASS] version and val registers are independent")
 
 
 # ===========================================================================
@@ -494,7 +494,7 @@ async def test_separate_registers_independent(dut):
 
 @cocotb.test()
 async def test_bvalid_stable_under_backpressure_outofrange(dut):
-    """FILT-019: Out-of-range write; bvalid must stay HIGH while bready=0 (AXI spec §A3.3)."""
+    """FILTER-007: Out-of-range write; bvalid must stay HIGH while bready=0 (AXI spec §A3.3)."""
     master = await setup(dut)
 
     HOLD_CYCLES = 10
@@ -542,12 +542,12 @@ async def test_bvalid_stable_under_backpressure_outofrange(dut):
     bresp = int(dut.m_bresp.value)
     dut.m_bready.value = 0
     assert bresp == AXI_RESP_SLVERR
-    dut._log.info("[PASS] FILT-019 – bvalid stable under backpressure (out-of-range)")
+    dut._log.info("[PASS] bvalid stable under backpressure (out-of-range)")
 
 
 @cocotb.test()
 async def test_rvalid_stable_under_backpressure_outofrange(dut):
-    """FILT-020: Out-of-range read; rvalid stays HIGH while rready=0."""
+    """FILTER-007: Out-of-range read; rvalid stays HIGH while rready=0."""
     master = await setup(dut)
 
     HOLD_CYCLES = 10
@@ -579,12 +579,12 @@ async def test_rvalid_stable_under_backpressure_outofrange(dut):
     dut.m_rready.value = 1
     await RisingEdge(dut.i_clk)
     dut.m_rready.value = 0
-    dut._log.info("[PASS] FILT-020 – rvalid stable under backpressure (out-of-range)")
+    dut._log.info("[PASS] rvalid stable under backpressure (out-of-range)")
 
 
 @cocotb.test()
 async def test_bvalid_stable_under_backpressure_inrange(dut):
-    """FILT-021: In-range write (Tier-A); bvalid stays high during bready_delay=8."""
+    """FILTER-007: In-range write (Tier-A); bvalid stays high during bready_delay=8."""
     master = await setup(dut)
 
     bresp = await with_timeout(
@@ -592,12 +592,12 @@ async def test_bvalid_stable_under_backpressure_inrange(dut):
         TIMEOUT_NS, "ns"
     )
     assert bresp == AXI_RESP_OKAY
-    dut._log.info("[PASS] FILT-021 – bvalid stable under backpressure (in-range)")
+    dut._log.info("[PASS] bvalid stable under backpressure (in-range)")
 
 
 @cocotb.test()
 async def test_rvalid_stable_under_backpressure_inrange(dut):
-    """FILT-022: In-range read; rvalid stays high during rready_delay=8."""
+    """FILTER-007: In-range read; rvalid stays high during rready_delay=8."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(
@@ -606,12 +606,12 @@ async def test_rvalid_stable_under_backpressure_inrange(dut):
     )
     assert rresp == AXI_RESP_OKAY
     assert rdata == VERSION_RESET
-    dut._log.info("[PASS] FILT-022 – rvalid stable under backpressure (in-range)")
+    dut._log.info("[PASS] rvalid stable under backpressure (in-range)")
 
 
 @cocotb.test()
 async def test_wready_single_pulse_outofrange(dut):
-    """FILT-023: Out-of-range write; wready must pulse exactly once."""
+    """FILTER-017: Out-of-range write; wready must pulse exactly once."""
     master = await setup(dut)
 
     wready_count = 0
@@ -629,12 +629,12 @@ async def test_wready_single_pulse_outofrange(dut):
 
     assert wready_count == 1, \
         f"wready pulsed {wready_count} times for out-of-range write (expected 1)"
-    dut._log.info("[PASS] FILT-023 – wready single pulse (out-of-range)")
+    dut._log.info("[PASS] wready single pulse (out-of-range)")
 
 
 @cocotb.test()
 async def test_wready_single_pulse_inrange(dut):
-    """FILT-024: In-range write; wready must pulse exactly once."""
+    """FILTER-017: In-range write; wready must pulse exactly once."""
     master = await setup(dut)
 
     wready_count = 0
@@ -652,12 +652,12 @@ async def test_wready_single_pulse_inrange(dut):
 
     assert wready_count == 1, \
         f"wready pulsed {wready_count} times for in-range write (expected 1)"
-    dut._log.info("[PASS] FILT-024 – wready single pulse (in-range)")
+    dut._log.info("[PASS] wready single pulse (in-range)")
 
 
 @cocotb.test()
 async def test_awready_single_pulse_outofrange(dut):
-    """FILT-025: Out-of-range write; awready must pulse exactly once."""
+    """FILTER-017: Out-of-range write; awready must pulse exactly once."""
     master = await setup(dut)
 
     awready_count = 0
@@ -675,12 +675,12 @@ async def test_awready_single_pulse_outofrange(dut):
 
     assert awready_count == 1, \
         f"awready pulsed {awready_count} times (expected 1)"
-    dut._log.info("[PASS] FILT-025 – awready single pulse (out-of-range)")
+    dut._log.info("[PASS] awready single pulse (out-of-range)")
 
 
 @cocotb.test()
 async def test_arready_single_pulse_outofrange(dut):
-    """FILT-026: Out-of-range read; arready must pulse exactly once."""
+    """FILTER-017: Out-of-range read; arready must pulse exactly once."""
     master = await setup(dut)
 
     arready_count = 0
@@ -698,12 +698,12 @@ async def test_arready_single_pulse_outofrange(dut):
 
     assert arready_count == 1, \
         f"arready pulsed {arready_count} times (expected 1)"
-    dut._log.info("[PASS] FILT-026 – arready single pulse (out-of-range)")
+    dut._log.info("[PASS] arready single pulse (out-of-range)")
 
 
 @cocotb.test()
 async def test_prot_forwarded_on_write(dut):
-    """FILT-027: AWPROT value on master must be forwarded to register (in-range)."""
+    """FILTER-002: AWPROT value on master must be forwarded to register (in-range)."""
     master = await setup(dut)
 
     # We verify the transaction completes with OKAY; if prot weren't forwarded
@@ -712,19 +712,19 @@ async def test_prot_forwarded_on_write(dut):
         master.write(ADDR_VAL, 0xAABBCCDD, prot=0b011), TIMEOUT_NS, "ns"
     )
     assert bresp == AXI_RESP_OKAY
-    dut._log.info("[PASS] FILT-027 – AWPROT forwarded on in-range write")
+    dut._log.info("[PASS] AWPROT forwarded on in-range write")
 
 
 @cocotb.test()
 async def test_prot_forwarded_on_read(dut):
-    """FILT-028: ARPROT value forwarded on in-range read."""
+    """FILTER-002: ARPROT value forwarded on in-range read."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(
         master.read(ADDR_VERSION, prot=0b101), TIMEOUT_NS, "ns"
     )
     assert rresp == AXI_RESP_OKAY
-    dut._log.info("[PASS] FILT-028 – ARPROT forwarded on in-range read")
+    dut._log.info("[PASS] ARPROT forwarded on in-range read")
 
 
 # ===========================================================================
@@ -733,7 +733,7 @@ async def test_prot_forwarded_on_read(dut):
 
 @cocotb.test()
 async def test_wvalid_late_inrange(dut):
-    """FILT-029: AW presented 4 cycles before W (in-range) → OKAY, register updated."""
+    """FILTER-006: AW presented 4 cycles before W (in-range) → OKAY, register updated."""
     master = await setup(dut)
 
     bresp = await with_timeout(
@@ -742,12 +742,12 @@ async def test_wvalid_late_inrange(dut):
     )
     assert bresp == AXI_RESP_OKAY
     assert reg_val(dut) == 0x99887766
-    dut._log.info("[PASS] FILT-029 – wvalid late (in-range) → OKAY")
+    dut._log.info("[PASS] wvalid late (in-range) → OKAY")
 
 
 @cocotb.test()
 async def test_wvalid_late_outofrange(dut):
-    """FILT-030: AW presented 4 cycles before W (out-of-range) → SLVERR, register intact."""
+    """FILTER-006: AW presented 4 cycles before W (out-of-range) → SLVERR, register intact."""
     master = await setup(dut)
 
     bresp = await with_timeout(
@@ -757,7 +757,7 @@ async def test_wvalid_late_outofrange(dut):
     assert bresp == AXI_RESP_SLVERR
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-030 – wvalid late (out-of-range) → SLVERR, register intact")
+    dut._log.info("[PASS] wvalid late (out-of-range) → SLVERR, register intact")
 
 
 # ===========================================================================
@@ -766,43 +766,43 @@ async def test_wvalid_late_outofrange(dut):
 
 @cocotb.test()
 async def test_bready_delay_10_outofrange(dut):
-    """FILT-031: Out-of-range write with bready_delay=10 completes with SLVERR."""
+    """FILTER-007: Out-of-range write with bready_delay=10 completes with SLVERR."""
     master = await setup(dut)
 
     bresp = await with_timeout(
         master.write(ADDR_ZERO, 0xFF, bready_delay=10), TIMEOUT_NS, "ns"
     )
     assert bresp == AXI_RESP_SLVERR
-    dut._log.info("[PASS] FILT-031 – bready_delay=10 out-of-range SLVERR")
+    dut._log.info("[PASS] bready_delay=10 out-of-range SLVERR")
 
 
 @cocotb.test()
 async def test_rready_delay_10_outofrange(dut):
-    """FILT-032: Out-of-range read with rready_delay=10 completes with SLVERR."""
+    """FILTER-007: Out-of-range read with rready_delay=10 completes with SLVERR."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(
         master.read(ADDR_ZERO, rready_delay=10), TIMEOUT_NS, "ns"
     )
     assert rresp == AXI_RESP_SLVERR
-    dut._log.info("[PASS] FILT-032 – rready_delay=10 out-of-range SLVERR")
+    dut._log.info("[PASS] rready_delay=10 out-of-range SLVERR")
 
 
 @cocotb.test()
 async def test_bready_delay_10_inrange(dut):
-    """FILT-033: In-range write with bready_delay=10 completes with OKAY."""
+    """FILTER-007: In-range write with bready_delay=10 completes with OKAY."""
     master = await setup(dut)
 
     bresp = await with_timeout(
         master.write(ADDR_VAL, 0xAABBCCDD, bready_delay=10), TIMEOUT_NS, "ns"
     )
     assert bresp == AXI_RESP_OKAY
-    dut._log.info("[PASS] FILT-033 – bready_delay=10 in-range OKAY")
+    dut._log.info("[PASS] bready_delay=10 in-range OKAY")
 
 
 @cocotb.test()
 async def test_rready_delay_10_inrange(dut):
-    """FILT-034: In-range read with rready_delay=10 completes with OKAY."""
+    """FILTER-007: In-range read with rready_delay=10 completes with OKAY."""
     master = await setup(dut)
 
     rdata, rresp = await with_timeout(
@@ -810,7 +810,7 @@ async def test_rready_delay_10_inrange(dut):
     )
     assert rresp == AXI_RESP_OKAY
     assert rdata == VERSION_RESET
-    dut._log.info("[PASS] FILT-034 – rready_delay=10 in-range OKAY + correct data")
+    dut._log.info("[PASS] rready_delay=10 in-range OKAY + correct data")
 
 
 # ===========================================================================
@@ -819,7 +819,7 @@ async def test_rready_delay_10_inrange(dut):
 
 @cocotb.test()
 async def test_back_to_back_inrange_writes(dut):
-    """FILT-035: 5 consecutive in-range writes; each returns OKAY, final value correct."""
+    """FILTER-018: 5 consecutive in-range writes; each returns OKAY, final value correct."""
     master = await setup(dut)
 
     for i in range(5):
@@ -831,12 +831,12 @@ async def test_back_to_back_inrange_writes(dut):
 
     assert reg_val(dut) == 0x10000004, \
         f"Final val wrong: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-035 – 5 back-to-back in-range writes")
+    dut._log.info("[PASS] 5 back-to-back in-range writes")
 
 
 @cocotb.test()
 async def test_back_to_back_outofrange_writes(dut):
-    """FILT-036: 5 consecutive out-of-range writes; all SLVERR, registers intact."""
+    """FILTER-018: 5 consecutive out-of-range writes; all SLVERR, registers intact."""
     master = await setup(dut)
 
     for i in range(5):
@@ -848,12 +848,12 @@ async def test_back_to_back_outofrange_writes(dut):
 
     assert reg_version(dut) == VERSION_RESET
     assert reg_val(dut) == VAL_RESET
-    dut._log.info("[PASS] FILT-036 – 5 back-to-back out-of-range writes all SLVERR")
+    dut._log.info("[PASS] 5 back-to-back out-of-range writes all SLVERR")
 
 
 @cocotb.test()
 async def test_mixed_inrange_then_outofrange(dut):
-    """FILT-037: in-range write → out-of-range write → in-range read; correct throughout."""
+    """FILTER-018: in-range write → out-of-range write → in-range read; correct throughout."""
     master = await setup(dut)
 
     WR = 0xFEDCBA98
@@ -866,12 +866,12 @@ async def test_mixed_inrange_then_outofrange(dut):
     rdata, rresp = await with_timeout(master.read(ADDR_VAL), TIMEOUT_NS, "ns")
     assert rresp == AXI_RESP_OKAY
     assert rdata == WR, f"val readback wrong: 0x{rdata:08X}"
-    dut._log.info("[PASS] FILT-037 – mixed in/out-of-range sequence correct")
+    dut._log.info("[PASS] mixed in/out-of-range sequence correct")
 
 
 @cocotb.test()
 async def test_mixed_outofrange_then_inrange(dut):
-    """FILT-038: out-of-range write → in-range write → in-range read."""
+    """FILTER-018: out-of-range write → in-range write → in-range read."""
     master = await setup(dut)
 
     bresp = await with_timeout(master.write(ADDR_HIGH, 0x1), TIMEOUT_NS, "ns")
@@ -884,12 +884,12 @@ async def test_mixed_outofrange_then_inrange(dut):
     rdata, rresp = await with_timeout(master.read(ADDR_VERSION), TIMEOUT_NS, "ns")
     assert rresp  == AXI_RESP_OKAY
     assert rdata == WR
-    dut._log.info("[PASS] FILT-038 – out-of-range followed by in-range; filter cleans up")
+    dut._log.info("[PASS] out-of-range followed by in-range; filter cleans up")
 
 
 @cocotb.test()
 async def test_alternating_in_out_sequence(dut):
-    """FILT-039: 6 alternating in-range / out-of-range transactions."""
+    """FILTER-018: 6 alternating in-range / out-of-range transactions."""
     master = await setup(dut)
 
     sequence = [
@@ -908,12 +908,12 @@ async def test_alternating_in_out_sequence(dut):
 
     # Only the in-range writes (every odd index) updated val; last was 0xAAAA0003
     assert reg_val(dut) == 0xAAAA0003
-    dut._log.info("[PASS] FILT-039 – 6-step alternating sequence correct")
+    dut._log.info("[PASS] 6-step alternating sequence correct")
 
 
 @cocotb.test()
 async def test_read_after_multiple_writes(dut):
-    """FILT-040: Interleaved writes to both registers, read back both correctly."""
+    """FILTER-018: Interleaved writes to both registers, read back both correctly."""
     master = await setup(dut)
 
     VER_DATA = 0x11223344
@@ -927,7 +927,7 @@ async def test_read_after_multiple_writes(dut):
 
     rdata, _ = await with_timeout(master.read(ADDR_VAL), TIMEOUT_NS, "ns")
     assert rdata == VAL_DATA, f"val readback: 0x{rdata:08X}"
-    dut._log.info("[PASS] FILT-040 – interleaved writes; both registers correct on readback")
+    dut._log.info("[PASS] interleaved writes; both registers correct on readback")
 
 
 # ===========================================================================
@@ -936,7 +936,7 @@ async def test_read_after_multiple_writes(dut):
 
 @cocotb.test()
 async def test_reset_mid_outofrange_write(dut):
-    """FILT-041: Reset during out-of-range write (ST_WRITE_ERR_DATA); recovery works."""
+    """FILTER-012: Reset during out-of-range write (ST_WRITE_ERR_DATA); recovery works."""
     master = await setup(dut)
 
     # Drive awvalid but NOT wvalid so filter gets stuck in ST_WRITE_ERR_DATA
@@ -970,12 +970,12 @@ async def test_reset_mid_outofrange_write(dut):
     bresp = await with_timeout(master.write(ADDR_VAL, 0x42424242), TIMEOUT_NS, "ns")
     assert bresp == AXI_RESP_OKAY
     assert reg_val(dut) == 0x42424242
-    dut._log.info("[PASS] FILT-041 – reset mid out-of-range write; recovery OK")
+    dut._log.info("[PASS] reset mid out-of-range write; recovery OK")
 
 
 @cocotb.test()
 async def test_reset_mid_inrange_write(dut):
-    """FILT-042: Reset during in-range pass-through write; filter recovers."""
+    """FILTER-012: Reset during in-range pass-through write; filter recovers."""
     master = await setup(dut)
 
     # Kick off a write and reset after a few cycles
@@ -998,12 +998,12 @@ async def test_reset_mid_inrange_write(dut):
     # Full transaction must work
     bresp = await with_timeout(master.write(ADDR_VERSION, 0xFEEDFACE), TIMEOUT_NS, "ns")
     assert bresp == AXI_RESP_OKAY
-    dut._log.info("[PASS] FILT-042 – reset mid in-range write; recovery OK")
+    dut._log.info("[PASS] reset mid in-range write; recovery OK")
 
 
 @cocotb.test()
 async def test_reset_restores_register_values(dut):
-    """FILT-043: Write registers, assert reset, values return to reset state."""
+    """FILTER-016: Write registers, assert reset, values return to reset state."""
     master = await setup(dut)
 
     await with_timeout(master.write(ADDR_VERSION, 0x11111111), TIMEOUT_NS, "ns")
@@ -1021,7 +1021,7 @@ async def test_reset_restores_register_values(dut):
         f"version not restored: 0x{reg_version(dut):08X}"
     assert reg_val(dut) == VAL_RESET, \
         f"val not restored: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-043 – reset restores register values")
+    dut._log.info("[PASS] reset restores register values")
 
 
 # ===========================================================================
@@ -1030,7 +1030,7 @@ async def test_reset_restores_register_values(dut):
 
 @cocotb.test()
 async def test_stress_random_addresses_100_iters(dut):
-    """FILT-044: 100 random address write/read iterations; response always correct."""
+    """FILTER-014: 100 random address write/read iterations; response always correct."""
     master = await setup(dut)
 
     rng = random.Random(0xDEAD_BEEF)
@@ -1087,12 +1087,12 @@ async def test_stress_random_addresses_100_iters(dut):
 
     assert not failures, \
         f"{len(failures)} failures in stress test:\n" + "\n".join(failures[:20])
-    dut._log.info("[PASS] FILT-044 – 100 random iterations all correct")
+    dut._log.info("[PASS] 100 random iterations all correct")
 
 
 @cocotb.test()
 async def test_stress_many_outofrange_register_intact(dut):
-    """FILT-045: 30 out-of-range writes with varied addresses; register never corrupted."""
+    """FILTER-003: 30 out-of-range writes with varied addresses; register never corrupted."""
     master = await setup(dut)
 
     rng = random.Random(0xCAFE)
@@ -1114,12 +1114,12 @@ async def test_stress_many_outofrange_register_intact(dut):
         f"version corrupted after 30 out-of-range writes: 0x{reg_version(dut):08X}"
     assert reg_val(dut) == VAL_RESET, \
         f"val corrupted after 30 out-of-range writes: 0x{reg_val(dut):08X}"
-    dut._log.info("[PASS] FILT-045 – 30 out-of-range writes; registers intact throughout")
+    dut._log.info("[PASS] 30 out-of-range writes; registers intact throughout")
 
 
 @cocotb.test()
 async def test_stress_write_read_val_50_times(dut):
-    """FILT-046: Write then read val 50 times with different data; each readback exact."""
+    """FILTER-014: Write then read val 50 times with different data; each readback exact."""
     master = await setup(dut)
 
     rng = random.Random(0x1234)
@@ -1133,12 +1133,12 @@ async def test_stress_write_read_val_50_times(dut):
         assert rresp == AXI_RESP_OKAY, f"iter {i}: read rresp={rresp}"
         assert rdata == data, f"iter {i}: readback 0x{rdata:08X} != 0x{data:08X}"
 
-    dut._log.info("[PASS] FILT-046 – 50 write-read-verify cycles on val register")
+    dut._log.info("[PASS] 50 write-read-verify cycles on val register")
 
 
 @cocotb.test()
 async def test_stress_mixed_with_bready_delay(dut):
-    """FILT-047: 20 random transactions with random bready/rready delays."""
+    """FILTER-014: 20 random transactions with random bready/rready delays."""
     master = await setup(dut)
 
     rng = random.Random(0xABCD)
@@ -1175,4 +1175,4 @@ async def test_stress_mixed_with_bready_delay(dut):
             assert rresp == exp_resp, \
                 f"iter {i} READ addr=0x{addr:08X}: got {rresp}, expected {exp_resp}"
 
-    dut._log.info("[PASS] FILT-047 – 20 mixed transactions with random back-pressure")
+    dut._log.info("[PASS] 20 mixed transactions with random back-pressure")

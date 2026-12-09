@@ -1,0 +1,93 @@
+<svg xmlns='http://www.w3.org/2000/svg' width='708' height='530' viewBox='0 0 708 530'>
+<defs><pattern id='idle' width='6' height='6' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'><rect width='6' height='6' fill='#f3f4f6'/><line x1='0' y1='0' x2='0' y2='6' stroke='#c9ced6' stroke-width='2'/></pattern></defs>
+<rect width='708' height='530' fill='#ffffff'/>
+<text x='10' y='20' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' font-weight='bold' fill='#1f2328'>axion_axi_lite_smart_bridge: unmapped address - SLVERR, no slave is disturbed</text>
+<line x1='132.0' y1='44' x2='132.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='160.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>0</text>
+<line x1='188.0' y1='44' x2='188.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='216.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>1</text>
+<line x1='244.0' y1='44' x2='244.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='272.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>2</text>
+<line x1='300.0' y1='44' x2='300.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='328.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>3</text>
+<line x1='356.0' y1='44' x2='356.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='384.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>4</text>
+<line x1='412.0' y1='44' x2='412.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='440.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>5</text>
+<line x1='468.0' y1='44' x2='468.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='496.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>6</text>
+<line x1='524.0' y1='44' x2='524.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='552.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>7</text>
+<line x1='580.0' y1='44' x2='580.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='608.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>8</text>
+<line x1='636.0' y1='44' x2='636.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='664.0' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='middle' fill='#57606a'>9</text>
+<line x1='692.0' y1='44' x2='692.0' y2='522' stroke='#d9dde3' stroke-width='1'/>
+<text x='124' y='40' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10' text-anchor='end' fill='#57606a'>cycle</text>
+<text x='124' y='66.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>i_clk</text>
+<polyline fill='none' stroke='#57606a' stroke-width='1.6' points='132.0,56.0 160.0,56.0 160.0,70.0 188.0,70.0 188.0,56.0 216.0,56.0 216.0,70.0 244.0,70.0 244.0,56.0 272.0,56.0 272.0,70.0 300.0,70.0 300.0,56.0 328.0,56.0 328.0,70.0 356.0,70.0 356.0,56.0 384.0,56.0 384.0,70.0 412.0,70.0 412.0,56.0 440.0,56.0 440.0,70.0 468.0,70.0 468.0,56.0 496.0,56.0 496.0,70.0 524.0,70.0 524.0,56.0 552.0,56.0 552.0,70.0 580.0,70.0 580.0,56.0 608.0,56.0 608.0,70.0 636.0,70.0 636.0,56.0 664.0,56.0 664.0,70.0 692.0,70.0'/>
+<line x1='8' y1='91.0' x2='700.0' y2='91.0' stroke='#d9dde3' stroke-width='1'/>
+<rect x='8' y='77.0' width='183' height='16' fill='#ffffff'/>
+<text x='10' y='88.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' font-weight='bold' fill='#57606a'>master port: AXI4-Lite read</text>
+<text x='124' y='110.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_arvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,114.0 160.0,114.0 160.0,100.0 216.0,100.0 216.0,114.0 328.0,114.0 328.0,100.0 384.0,100.0 384.0,114.0 692.0,114.0'/>
+<text x='124' y='132.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_arready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,122.0 692.0,122.0'/>
+<text x='124' y='154.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_araddr</text>
+<polygon points='132.0,151.0 135.0,144.0 157.0,144.0 160.0,151.0 157.0,158.0 135.0,158.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='160.0,151.0 163.0,144.0 213.0,144.0 216.0,151.0 213.0,158.0 163.0,158.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='188.0' y='154.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>00003000</text>
+<polygon points='216.0,151.0 219.0,144.0 325.0,144.0 328.0,151.0 325.0,158.0 219.0,158.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='328.0,151.0 331.0,144.0 381.0,144.0 384.0,151.0 381.0,158.0 331.0,158.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='356.0' y='154.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>00001010</text>
+<polygon points='384.0,151.0 387.0,144.0 689.0,144.0 692.0,151.0 689.0,158.0 387.0,158.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<text x='124' y='176.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_rvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,180.0 244.0,180.0 244.0,166.0 300.0,166.0 300.0,180.0 468.0,180.0 468.0,166.0 524.0,166.0 524.0,180.0 692.0,180.0'/>
+<text x='124' y='198.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_rready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,202.0 160.0,202.0 160.0,188.0 552.0,188.0 552.0,202.0 692.0,202.0'/>
+<text x='124' y='220.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_rdata</text>
+<polygon points='132.0,217.0 135.0,210.0 241.0,210.0 244.0,217.0 241.0,224.0 135.0,224.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='244.0,217.0 247.0,210.0 297.0,210.0 300.0,217.0 297.0,224.0 247.0,224.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='272.0' y='220.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>00000000</text>
+<polygon points='300.0,217.0 303.0,210.0 465.0,210.0 468.0,217.0 465.0,224.0 303.0,224.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='468.0,217.0 471.0,210.0 521.0,210.0 524.0,217.0 521.0,224.0 471.0,224.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='496.0' y='220.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>0C9E0F61</text>
+<polygon points='524.0,217.0 527.0,210.0 689.0,210.0 692.0,217.0 689.0,224.0 527.0,224.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<text x='124' y='242.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>up_rresp</text>
+<polygon points='132.0,239.0 135.0,232.0 241.0,232.0 244.0,239.0 241.0,246.0 135.0,246.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='244.0,239.0 247.0,232.0 297.0,232.0 300.0,239.0 297.0,246.0 247.0,246.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='272.0' y='242.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>SLVERR</text>
+<polygon points='300.0,239.0 303.0,232.0 465.0,232.0 468.0,239.0 465.0,246.0 303.0,246.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='468.0,239.0 471.0,232.0 521.0,232.0 524.0,239.0 521.0,246.0 471.0,246.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='496.0' y='242.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>OKAY</text>
+<polygon points='524.0,239.0 527.0,232.0 689.0,232.0 692.0,239.0 689.0,246.0 527.0,246.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<line x1='8' y1='267.0' x2='700.0' y2='267.0' stroke='#d9dde3' stroke-width='1'/>
+<rect x='8' y='253.0' width='87' height='16' fill='#ffffff'/>
+<text x='10' y='264.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' font-weight='bold' fill='#57606a'>slave port 0</text>
+<text x='124' y='286.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn0_arvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,290.0 356.0,290.0 356.0,276.0 412.0,276.0 412.0,290.0 692.0,290.0'/>
+<text x='124' y='308.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn0_arready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,312.0 221.6,312.0 221.6,298.0 445.6,298.0 445.6,312.0 501.6,312.0 501.6,298.0 692.0,298.0'/>
+<text x='124' y='330.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn0_rvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,334.0 440.0,334.0 440.0,320.0 496.0,320.0 496.0,334.0 692.0,334.0'/>
+<text x='124' y='352.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn0_rready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,356.0 356.0,356.0 356.0,342.0 468.0,342.0 468.0,356.0 692.0,356.0'/>
+<text x='124' y='374.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn0_araddr</text>
+<polygon points='132.0,371.0 135.0,364.0 353.0,364.0 356.0,371.0 353.0,378.0 135.0,378.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<polygon points='356.0,371.0 359.0,364.0 409.0,364.0 412.0,371.0 409.0,378.0 359.0,378.0' fill='#e9f1fb' stroke='#1b4f8f' stroke-width='1.4'/>
+<text x='384.0' y='374.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='10' text-anchor='middle' fill='#1f2328'>00001010</text>
+<polygon points='412.0,371.0 415.0,364.0 689.0,364.0 692.0,371.0 689.0,378.0 415.0,378.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+<line x1='8' y1='399.0' x2='700.0' y2='399.0' stroke='#d9dde3' stroke-width='1'/>
+<rect x='8' y='385.0' width='87' height='16' fill='#ffffff'/>
+<text x='10' y='396.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' font-weight='bold' fill='#57606a'>slave port 1</text>
+<text x='124' y='418.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn1_arvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,422.0 692.0,422.0'/>
+<text x='124' y='440.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn1_arready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,444.0 221.6,444.0 221.6,430.0 692.0,430.0'/>
+<text x='124' y='462.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn1_rvalid</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,466.0 692.0,466.0'/>
+<text x='124' y='484.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn1_rready</text>
+<polyline fill='none' stroke='#1b4f8f' stroke-width='1.6' points='132.0,488.0 692.0,488.0'/>
+<text x='124' y='506.5' font-family='DejaVu Sans Mono, Menlo, Consolas, monospace' font-size='11' text-anchor='end' fill='#1f2328'>dn1_araddr</text>
+<polygon points='132.0,503.0 135.0,496.0 689.0,496.0 692.0,503.0 689.0,510.0 135.0,510.0' fill='url(#idle)' stroke='#b6bcc6' stroke-width='1'/>
+</svg>

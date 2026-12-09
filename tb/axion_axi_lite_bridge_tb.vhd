@@ -125,6 +125,17 @@ begin
     ---------------------------------------------------------------------------
     clk <= not clk after C_CLK_PERIOD/2 when not sim_done else '0';
 
+    -- A testbench that stops making progress must fail, not run into the
+    -- simulator's stop time
+    p_watchdog : process
+    begin
+        wait until sim_done for 50 ms;
+        assert sim_done
+            report "testbench did not finish: a test case is stuck"
+            severity failure;
+        wait;
+    end process p_watchdog;
+
     ---------------------------------------------------------------------------
     -- DUT Instantiation
     ---------------------------------------------------------------------------
@@ -271,6 +282,37 @@ begin
             end loop;
         end procedure;
         
+        -- Reset the bridge. A slave that accepted a request and never answered
+        -- is kept out of service by the bridge until reset; the slave models
+        -- of this testbench simply forget such a request.
+        procedure reset_bridge is
+        begin
+            rst_n <= '0';
+            wait_cycles(3);
+            rst_n <= '1';
+            wait_cycles(2);
+        end procedure;
+
+        -- Wait until the bridge has accepted both the write address and the
+        -- write data. The two handshakes may come in any order or in the
+        -- same clock cycle; each valid is dropped on its own handshake.
+        procedure wait_write_accept is
+            variable v_aw_done : boolean := false;
+            variable v_w_done  : boolean := false;
+        begin
+            while not (v_aw_done and v_w_done) loop
+                wait until rising_edge(clk);
+                if m_axi_s2m.awready = '1' then
+                    v_aw_done := true;
+                    m_axi_m2s.awvalid <= '0';
+                end if;
+                if m_axi_s2m.wready = '1' then
+                    v_w_done := true;
+                    m_axi_m2s.wvalid <= '0';
+                end if;
+            end loop;
+        end procedure;
+
         -- Perform AXI write transaction
         procedure axi_write(
             addr : std_logic_vector(31 downto 0);
@@ -287,13 +329,7 @@ begin
             m_axi_m2s.wvalid  <= '1';
             m_axi_m2s.bready  <= '1';
             
-            -- Wait for address accepted
-            wait until rising_edge(clk) and m_axi_s2m.awready = '1';
-            m_axi_m2s.awvalid <= '0';
-            
-            -- Wait for data accepted
-            wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-            m_axi_m2s.wvalid <= '0';
+            wait_write_accept;
             
             -- Wait for response
             wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
@@ -330,6 +366,7 @@ begin
         
         -- Variables for test data
         variable read_data : std_logic_vector(31 downto 0);
+        variable w_beats   : t_int_array(0 to C_NUM_SLAVES-1);
         variable l : line;
         
     begin
@@ -431,11 +468,7 @@ begin
         m_axi_m2s.wvalid  <= '1';
         m_axi_m2s.bready  <= '0';  -- Don't accept response yet
         
-        wait until rising_edge(clk) and m_axi_s2m.awready = '1';
-        m_axi_m2s.awvalid <= '0';
-        
-        wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-        m_axi_m2s.wvalid <= '0';
+        wait_write_accept;
         
         -- Wait for bvalid, then check it stays high until bready
         wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
@@ -524,10 +557,7 @@ begin
         m_axi_m2s.wvalid  <= '1';
         m_axi_m2s.bready  <= '1';
         
-        wait until rising_edge(clk) and m_axi_s2m.awready = '1';
-        m_axi_m2s.awvalid <= '0';
-        wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-        m_axi_m2s.wvalid <= '0';
+        wait_write_accept;
         wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
         
         if m_axi_s2m.bresp /= C_AXI_RESP_OKAY then
@@ -573,10 +603,7 @@ begin
         m_axi_m2s.wvalid  <= '1';
         m_axi_m2s.bready  <= '1';
         
-        wait until rising_edge(clk) and m_axi_s2m.awready = '1';
-        m_axi_m2s.awvalid <= '0';
-        wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-        m_axi_m2s.wvalid <= '0';
+        wait_write_accept;
         wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
         
         if m_axi_s2m.bresp /= C_AXI_RESP_SLVERR then
@@ -721,6 +748,7 @@ begin
         slave_mode <= (others => SLAVE_RESPOND_OKAY);
         wait_cycles(2);
         report_test(test_name, test_pass, tests_passed, tests_failed, "AXION-COMMON-004");
+        reset_bridge;
         
         -----------------------------------------------------------------------
         -- TC_BRIDGE_SLAVE_COUNT (AXION-COMMON-005)
@@ -812,6 +840,7 @@ begin
         slave_mode <= (others => SLAVE_RESPOND_OKAY);
         wait_cycles(2);
         report_test(test_name, test_pass, tests_passed, tests_failed, "AXION-COMMON-009");
+        reset_bridge;
         
         -----------------------------------------------------------------------
         -- TC_BRIDGE_ADDR_TRANSPARENCY (AXION-COMMON-010)
@@ -825,7 +854,11 @@ begin
         m_axi_m2s.rready  <= '1';
         
         wait until rising_edge(clk) and m_axi_s2m.arready = '1';
-        
+        m_axi_m2s.arvalid <= '0';
+        -- The request reaches the slaves after the drain of the previous
+        -- transaction, registered once on its way
+        wait until rising_edge(clk) and s_axi_m2s(0).arvalid = '1';
+
         -- Check all slaves received exact address and prot
         for i in 0 to C_NUM_SLAVES-1 loop
             if s_axi_m2s(i).araddr /= x"DEADBEEF" or s_axi_m2s(i).arprot /= "101" then
@@ -833,7 +866,6 @@ begin
             end if;
         end loop;
         
-        m_axi_m2s.arvalid <= '0';
         wait until rising_edge(clk) and m_axi_s2m.rvalid = '1';
         wait_cycles(1);
         m_axi_m2s.rready <= '0';
@@ -856,18 +888,17 @@ begin
         m_axi_m2s.wvalid  <= '1';
         m_axi_m2s.bready  <= '1';
         
-        wait until rising_edge(clk) and m_axi_s2m.awready = '1';
-        
+        wait_write_accept;
+        -- The request is registered once on its way to the slaves
+        wait until rising_edge(clk) and s_axi_m2s(0).wvalid = '1';
+
         -- Check write data on slave ports
         for i in 0 to C_NUM_SLAVES-1 loop
             if s_axi_m2s(i).wdata /= x"FEEDFACE" or s_axi_m2s(i).wstrb /= "1010" then
                 test_pass <= false;
             end if;
         end loop;
-        
-        m_axi_m2s.awvalid <= '0';
-        wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-        m_axi_m2s.wvalid <= '0';
+
         wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
         wait_cycles(1);
         m_axi_m2s.bready <= '0';
@@ -918,10 +949,10 @@ begin
         
         -----------------------------------------------------------------------
         -- TC_BUG_WREADY_SINGLE_PULSE (BUG-FIX-001)
-        -- Verifies Bug Fix 1: wready must be asserted for exactly ONE cycle
-        -- when awvalid and wvalid arrive simultaneously.
+        -- Verifies Bug Fix 1: when awvalid and wvalid arrive simultaneously
+        -- the write data is forwarded to every slave exactly once.
         -----------------------------------------------------------------------
-        test_name <= pad64("Write Ready Single Pulse (Bug Fix 1)");
+        test_name <= pad64("Write Data Forwarded Exactly Once (Bug Fix 1)");
         test_pass <= true;
 
         slave_mode      <= (others => SLAVE_RESPOND_OKAY);
@@ -935,20 +966,24 @@ begin
         m_axi_m2s.wvalid  <= '1';
         m_axi_m2s.bready  <= '1';
 
-        -- Wait for the wready handshake
-        wait until rising_edge(clk) and m_axi_s2m.wready = '1';
-        -- Per AXI spec, deassert wvalid after handshake
-        m_axi_m2s.awvalid <= '0';
-        m_axi_m2s.wvalid  <= '0';
+        wait_write_accept;
 
-        -- wready must NOT be asserted again on the very next cycle
-        wait until rising_edge(clk);
-        if m_axi_s2m.wready /= '0' then
-            test_pass <= false;  -- double wready assertion detected
-        end if;
-
-        -- Complete transaction
-        wait until rising_edge(clk) and m_axi_s2m.bvalid = '1';
+        -- Count the W handshakes on every slave port until the response
+        w_beats := (others => 0);
+        loop
+            wait until rising_edge(clk);
+            for i in 0 to C_NUM_SLAVES-1 loop
+                if s_axi_m2s(i).wvalid = '1' and s_axi_s2m(i).wready = '1' then
+                    w_beats(i) := w_beats(i) + 1;
+                end if;
+            end loop;
+            exit when m_axi_s2m.bvalid = '1';
+        end loop;
+        for i in 0 to C_NUM_SLAVES-1 loop
+            if w_beats(i) /= 1 then
+                test_pass <= false;  -- data forwarded twice, or not at all
+            end if;
+        end loop;
         wait_cycles(1);
         m_axi_m2s.bready <= '0';
 
@@ -1024,6 +1059,7 @@ begin
 
         wait_cycles(2);
         report_test(test_name, test_pass, tests_passed, tests_failed, "BUG-FIX-003");
+        reset_bridge;
 
         -----------------------------------------------------------------------
         -- TC_BUG_DRAIN_READ (BUG-FIX-004)
@@ -1098,6 +1134,7 @@ begin
 
         wait_cycles(2);
         report_test(test_name, test_pass, tests_passed, tests_failed, "BUG-FIX-005");
+        reset_bridge;
 
         -----------------------------------------------------------------------
         -- TC_BUG_LATE_AWREADY (BUG-FIX-006)
