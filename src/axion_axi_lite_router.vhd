@@ -1,17 +1,28 @@
 --------------------------------------------------------------------------------
 -- AXI4-Lite Address Router
 --
--- Routes AXI4-Lite transactions based on a configurable base address and range.
--- Transactions whose address falls within [G_BASE_ADDR, G_BASE_ADDR + G_ADDR_RANGE]
--- are forwarded downstream with the base address subtracted from awaddr/araddr,
--- allowing downstream slaves to operate from address 0.
--- Transactions outside this range are terminated locally with a SLVERR response.
+-- Lets AXI4-Lite transactions pass only if their address is inside the window
+-- [G_BASE_ADDR, G_BASE_ADDR + G_ADDR_RANGE] (both ends inclusive) and subtracts
+-- G_BASE_ADDR from the address, so that the downstream slave sees addresses
+-- starting at 0. A transaction outside the window is answered with SLVERR by
+-- the router itself; the downstream slave never sees it.
 --
 -- Example: G_BASE_ADDR = 0x0000_0100, G_ADDR_RANGE = 0x0000_00FF
---   -> Upstream 0x100..0x1FF  maps to  downstream 0x000..0x0FF
+--   -> upstream 0x100..0x1FF  maps to  downstream 0x000..0x0FF
 --
--- Latency: 1 clock cycle added before the first address-phase handshake.
--- All subsequent channel handshakes run at full speed.
+-- Operation:
+--   - One transaction at a time. The router looks at the address of the next
+--     request, then connects the channels of that transaction through until
+--     its response handshake (B or R).
+--   - Only the channels of the transaction in progress are connected, and
+--     each request channel only until its handshake. A request the master
+--     presents early (a read during a write, or the next write) waits
+--     upstream until it has been checked itself.
+--   - A read and a write that wait together take turns.
+--   - The pass-through is combinational: no register stage is added to any
+--     channel. Checking the address costs one clock cycle per transaction.
+--   - A transaction outside the window: SLVERR, read data zero. The response
+--     is held until the master takes it.
 --
 -- Copyright (c) 2024 Bugra Tufan
 -- MIT License
@@ -47,29 +58,28 @@ end entity axion_axi_lite_router;
 
 architecture rtl of axion_axi_lite_router is
 
-    ---------------------------------------------------------------------------
-    -- Types
-    ---------------------------------------------------------------------------
     type t_state is (
         ST_IDLE,
-        ST_WRITE_PASS,      -- in-range write: forwarding with address offset applied
-        ST_WRITE_ERR_DATA,  -- out-of-range write: waiting for W channel
-        ST_WRITE_ERR_RESP,  -- out-of-range write: asserting SLVERR B channel
-        ST_READ_PASS,       -- in-range read: forwarding with address offset applied
-        ST_READ_ERR_RESP    -- out-of-range read: asserting SLVERR R channel
+        ST_WRITE_PASS,      -- write inside the window: write channels connected through
+        ST_WRITE_ERR_DATA,  -- write outside the window: AW taken, waiting for W
+        ST_WRITE_ERR_RESP,  -- write outside the window: SLVERR on the B channel
+        ST_READ_PASS,       -- read inside the window: read channels connected through
+        ST_READ_ERR_RESP    -- read outside the window: SLVERR on the R channel
     );
 
-    ---------------------------------------------------------------------------
-    -- Derived constant: inclusive upper bound in upstream address space
-    ---------------------------------------------------------------------------
-    constant C_ADDR_END : unsigned(C_AXI_ADDR_WIDTH-1 downto 0) :=
-        unsigned(G_BASE_ADDR) + unsigned(G_ADDR_RANGE);
-
-    ---------------------------------------------------------------------------
-    -- Signals
-    ---------------------------------------------------------------------------
     signal state       : t_state;
 
+    -- Handshakes of the transaction that is passed through. Each request
+    -- channel is connected until its handshake, so that the next request of
+    -- the master waits upstream until it has been checked itself.
+    signal aw_done     : std_logic;
+    signal w_done      : std_logic;
+    signal ar_done     : std_logic;
+
+    -- The last transaction was a write: a waiting read goes first
+    signal last_write  : std_logic;
+
+    -- Local responses to a request outside the window
     signal err_awready : std_logic;
     signal err_wready  : std_logic;
     signal err_arready : std_logic;
@@ -79,150 +89,157 @@ architecture rtl of axion_axi_lite_router is
 begin
 
     ---------------------------------------------------------------------------
-    -- State Machine
+    -- State machine
     ---------------------------------------------------------------------------
     p_fsm : process(i_clk)
     begin
         if rising_edge(i_clk) then
             if i_rst_n = '0' then
                 state       <= ST_IDLE;
+                aw_done     <= '0';
+                w_done      <= '0';
+                ar_done     <= '0';
+                last_write  <= '0';
                 err_awready <= '0';
                 err_wready  <= '0';
                 err_arready <= '0';
                 err_bvalid  <= '0';
                 err_rvalid  <= '0';
             else
-                -- Default: clear single-cycle ready pulses every cycle
+                -- single-cycle ready pulses
                 err_awready <= '0';
                 err_wready  <= '0';
                 err_arready <= '0';
 
                 case state is
-                    -----------------------------------------------------------
-                    -- IDLE: inspect incoming transaction and route it
-                    -----------------------------------------------------------
+                    -- Check the address of the next request. A read and a
+                    -- write that wait together take turns.
                     when ST_IDLE =>
-                        err_bvalid <= '0';
-                        err_rvalid <= '0';
-
-                        if UP_M2S.awvalid = '1' then
-                            if unsigned(UP_M2S.awaddr) >= unsigned(G_BASE_ADDR) and
-                               unsigned(UP_M2S.awaddr) <= C_ADDR_END
-                            then
+                        aw_done <= '0';
+                        w_done  <= '0';
+                        ar_done <= '0';
+                        if UP_M2S.awvalid = '1' and not (UP_M2S.arvalid = '1' and last_write = '1') then
+                            last_write <= '1';
+                            if f_addr_in_range(UP_M2S.awaddr, G_BASE_ADDR, G_ADDR_RANGE) then
                                 state <= ST_WRITE_PASS;
                             else
+                                -- take AW, and W if it is already there
                                 err_awready <= '1';
                                 if UP_M2S.wvalid = '1' then
                                     err_wready <= '1';
-                                    state <= ST_WRITE_ERR_RESP;
+                                    state      <= ST_WRITE_ERR_RESP;
                                 else
-                                    state <= ST_WRITE_ERR_DATA;
+                                    state      <= ST_WRITE_ERR_DATA;
                                 end if;
                             end if;
-
                         elsif UP_M2S.arvalid = '1' then
-                            if unsigned(UP_M2S.araddr) >= unsigned(G_BASE_ADDR) and
-                               unsigned(UP_M2S.araddr) <= C_ADDR_END
-                            then
+                            last_write <= '0';
+                            if f_addr_in_range(UP_M2S.araddr, G_BASE_ADDR, G_ADDR_RANGE) then
                                 state <= ST_READ_PASS;
                             else
                                 err_arready <= '1';
-                                state <= ST_READ_ERR_RESP;
+                                state       <= ST_READ_ERR_RESP;
                             end if;
                         end if;
 
-                    -----------------------------------------------------------
-                    -- WRITE_PASS: forward all write channels transparently;
-                    -- exit once the B-channel handshake completes
-                    -----------------------------------------------------------
+                    -- Until the B handshake
                     when ST_WRITE_PASS =>
+                        if UP_M2S.awvalid = '1' and DN_S2M.awready = '1' then
+                            aw_done <= '1';
+                        end if;
+                        if UP_M2S.wvalid = '1' and DN_S2M.wready = '1' then
+                            w_done <= '1';
+                        end if;
                         if DN_S2M.bvalid = '1' and UP_M2S.bready = '1' then
                             state <= ST_IDLE;
                         end if;
 
-                    -----------------------------------------------------------
-                    -- WRITE_ERR_DATA: AW accepted, waiting for W channel
-                    -----------------------------------------------------------
                     when ST_WRITE_ERR_DATA =>
                         if UP_M2S.wvalid = '1' then
                             err_wready <= '1';
-                            state <= ST_WRITE_ERR_RESP;
+                            state      <= ST_WRITE_ERR_RESP;
                         end if;
 
-                    -----------------------------------------------------------
-                    -- WRITE_ERR_RESP: hold SLVERR bvalid until master accepts
-                    -----------------------------------------------------------
+                    -- BVALID is held until the master takes it
                     when ST_WRITE_ERR_RESP =>
-                        err_bvalid <= '1';
-                        if UP_M2S.bready = '1' then
-                            err_bvalid <= '0';  -- last assignment wins
-                            state <= ST_IDLE;
+                        if err_bvalid = '1' and UP_M2S.bready = '1' then
+                            err_bvalid <= '0';
+                            state      <= ST_IDLE;
+                        else
+                            err_bvalid <= '1';
                         end if;
 
-                    -----------------------------------------------------------
-                    -- READ_PASS: forward all read channels transparently;
-                    -- exit once the R-channel handshake completes
-                    -----------------------------------------------------------
+                    -- Until the R handshake
                     when ST_READ_PASS =>
+                        if UP_M2S.arvalid = '1' and DN_S2M.arready = '1' then
+                            ar_done <= '1';
+                        end if;
                         if DN_S2M.rvalid = '1' and UP_M2S.rready = '1' then
                             state <= ST_IDLE;
                         end if;
 
-                    -----------------------------------------------------------
-                    -- READ_ERR_RESP: hold SLVERR rvalid until master accepts
-                    -----------------------------------------------------------
+                    -- RVALID is held until the master takes it
                     when ST_READ_ERR_RESP =>
-                        err_rvalid <= '1';
-                        if UP_M2S.rready = '1' then
-                            err_rvalid <= '0';  -- last assignment wins
-                            state <= ST_IDLE;
+                        if err_rvalid = '1' and UP_M2S.rready = '1' then
+                            err_rvalid <= '0';
+                            state      <= ST_IDLE;
+                        else
+                            err_rvalid <= '1';
                         end if;
-
-                    when others =>
-                        state <= ST_IDLE;
-
                 end case;
             end if;
         end if;
     end process p_fsm;
 
     ---------------------------------------------------------------------------
-    -- Combinatorial Output Mux
-    -- Pass states: wire upstream <-> downstream with base address subtracted
-    --              from awaddr (write) or araddr (read).
-    -- All other states: block downstream and drive local error signals.
+    -- Output multiplexer (combinational)
+    -- Pass states: the channels of the transaction in progress are connected
+    -- through,
+    -- with G_BASE_ADDR subtracted from the address, each request channel until its handshake. The other
+    -- direction stays blocked on both sides.
+    -- Other states: the downstream port is idle and the local responses are
+    -- driven upstream.
     ---------------------------------------------------------------------------
-    p_out : process(state, UP_M2S, DN_S2M,
-                    err_awready, err_wready, err_arready,
-                    err_bvalid, err_rvalid)
+    p_out : process(state, UP_M2S, DN_S2M, aw_done, w_done, ar_done,
+                    err_awready, err_wready, err_arready, err_bvalid, err_rvalid)
         variable v_m2s : t_axi_lite_m2s;
         variable v_s2m : t_axi_lite_s2m;
     begin
-        if state = ST_WRITE_PASS then
-            v_m2s        := UP_M2S;
-            v_m2s.awaddr := std_logic_vector(unsigned(UP_M2S.awaddr) - unsigned(G_BASE_ADDR));
-            DN_M2S       <= v_m2s;
-            UP_S2M       <= DN_S2M;
-
-        elsif state = ST_READ_PASS then
-            v_m2s        := UP_M2S;
-            v_m2s.araddr := std_logic_vector(unsigned(UP_M2S.araddr) - unsigned(G_BASE_ADDR));
-            DN_M2S       <= v_m2s;
-            UP_S2M       <= DN_S2M;
-
-        else
-            DN_M2S        <= C_AXI_LITE_M2S_INIT;
-            v_s2m         := C_AXI_LITE_S2M_INIT;
-            v_s2m.awready := err_awready;
-            v_s2m.wready  := err_wready;
-            v_s2m.arready := err_arready;
-            v_s2m.bvalid  := err_bvalid;
-            v_s2m.bresp   := C_AXI_RESP_SLVERR;
-            v_s2m.rvalid  := err_rvalid;
-            v_s2m.rresp   := C_AXI_RESP_SLVERR;
-            v_s2m.rdata   := (others => '0');
-            UP_S2M        <= v_s2m;
-        end if;
+        v_m2s       := C_AXI_LITE_M2S_INIT;
+        v_s2m       := C_AXI_LITE_S2M_INIT;
+        v_s2m.bresp := C_AXI_RESP_SLVERR;
+        v_s2m.rresp := C_AXI_RESP_SLVERR;
+        case state is
+            when ST_WRITE_PASS =>
+                v_m2s.awaddr  := std_logic_vector(unsigned(UP_M2S.awaddr) - unsigned(G_BASE_ADDR));
+                v_m2s.awprot  := UP_M2S.awprot;
+                v_m2s.awvalid := UP_M2S.awvalid and not aw_done;
+                v_m2s.wdata   := UP_M2S.wdata;
+                v_m2s.wstrb   := UP_M2S.wstrb;
+                v_m2s.wvalid  := UP_M2S.wvalid and not w_done;
+                v_m2s.bready  := UP_M2S.bready;
+                v_s2m.awready := DN_S2M.awready and not aw_done;
+                v_s2m.wready  := DN_S2M.wready and not w_done;
+                v_s2m.bvalid  := DN_S2M.bvalid;
+                v_s2m.bresp   := DN_S2M.bresp;
+            when ST_READ_PASS =>
+                v_m2s.araddr  := std_logic_vector(unsigned(UP_M2S.araddr) - unsigned(G_BASE_ADDR));
+                v_m2s.arprot  := UP_M2S.arprot;
+                v_m2s.arvalid := UP_M2S.arvalid and not ar_done;
+                v_m2s.rready  := UP_M2S.rready;
+                v_s2m.arready := DN_S2M.arready and not ar_done;
+                v_s2m.rvalid  := DN_S2M.rvalid;
+                v_s2m.rresp   := DN_S2M.rresp;
+                v_s2m.rdata   := DN_S2M.rdata;
+            when others =>
+                v_s2m.awready := err_awready;
+                v_s2m.wready  := err_wready;
+                v_s2m.arready := err_arready;
+                v_s2m.bvalid  := err_bvalid;
+                v_s2m.rvalid  := err_rvalid;
+        end case;
+        DN_M2S <= v_m2s;
+        UP_S2M <= v_s2m;
     end process p_out;
 
 end architecture rtl;

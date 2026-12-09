@@ -14,6 +14,7 @@ library work;
 use work.axion_common_pkg.all;
 
 package axion_common is
-    -- This package provides access to all axion_common components
-    -- See individual source files for component declarations
+    -- Intentionally empty. The types, constants and functions of the library
+    -- are in axion_common_pkg; the modules are instantiated as entities
+    -- (entity axion_common.<name>), so there are no component declarations.
 end package axion_common;

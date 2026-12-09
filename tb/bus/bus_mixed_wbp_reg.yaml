@@ -1,0 +1,34 @@
+module: bus_mixed_wbp_reg
+base_addr: "0x00020000"
+config:
+  bus: wishbonepipelined
+registers:
+  - name: id
+    addr: "0x00"
+    access: RO
+    width: 32
+    description: "Block identification (driven by the wrapper)"
+  - name: ctrl
+    addr: "0x04"
+    access: RW
+    width: 32
+    default: "0x000000A5"
+    w_strobe: true
+    description: "Control register with write strobe"
+  - name: status
+    addr: "0x08"
+    access: RO
+    width: 16
+    r_strobe: true
+    description: "Status input with read strobe"
+  - name: scratch
+    addr: "0x0C"
+    access: RW
+    width: 32
+    description: "Scratch register"
+  - name: command
+    addr: "0x10"
+    access: WO
+    width: 8
+    w_strobe: true
+    description: "Write-only command register"

@@ -11,6 +11,9 @@ work/
 *.vcd
 *.log
 
+# cocotb result files
+results.xml
+
 # Python cache (if any scripts use Python)
 __pycache__/
 *.pyc
