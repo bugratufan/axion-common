@@ -31,6 +31,9 @@ myst_enable_extensions = [
     'deflist',
 ]
 
+# Anchors for headings, so that links such as page.md#section work as they do on GitHub
+myst_heading_anchors = 3
+
 # Theme
 html_theme = 'sphinx_rtd_theme'
 
